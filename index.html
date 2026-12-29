@@ -260,6 +260,7 @@ class Campaign {
         !data.owner.includes(data.player) || data.player === NEUTRAL) return null
     const game = Object.assign(Object.create(Campaign.prototype),data,{save})
     game.tally()
+    if (game.hasWon()) game.phase = WON
     return game
   }
   place(p,i) {
@@ -283,6 +284,12 @@ class Campaign {
     this.begin()
   }
   isBase(i) { return i >= 0 && this.bases[this.owner[i]] === i }
+  lastStanding() {
+    return this.counts[this.player] > 0 && this.counts.every((n,p) => p === this.player || n === 0)
+  }
+  hasWon() {
+    return this.phase !== PICK && (this.counts[this.player] >= goal || this.lastStanding())
+  }
   tally() {
     this.counts = this.human.map(() => 0)
     for (const p of this.owner) if (p !== NEUTRAL) this.counts[p]++
@@ -351,7 +358,7 @@ class Campaign {
     this.attacks++
     this.record(names[this.player]+' · '+tiles[b].name+(win?' 점령':' 공격 실패'))
     if (eliminated) this.record(names[def]+' 핵심 거점 함락 · 탈락')
-    if (this.counts[this.player] >= goal) this.phase = WON
+    if (this.hasWon()) this.phase = WON
     else if (this.attacks === 3) this.phase = MOVE
     this.save(this)
     return true
@@ -795,14 +802,15 @@ function close() {
 }
 function setup() {
   const human = choices.includes(true)
-  const note = read(SAVE)?'새 게임이 시작되면 기존 자동 저장을 교체합니다.':human?'164개 시군을 먼저 통치하면 승리합니다.':'컴퓨터 세력의 전투를 관전합니다.'
+  const note = read(SAVE)?'새 게임이 시작되면 기존 자동 저장을 교체합니다.':human?'164개 시군을 차지하거나 마지막까지 살아남으면 승리합니다.':'컴퓨터 세력의 전투를 관전합니다.'
   show('세력 설정',`<p>각 세력을 직접 조작하거나 컴퓨터에 맡기세요.</p>`+choices.map((h,p)=>
     `<div class="choice"><span>${dot(p)}${names[p]}</span>${btn('human:'+p,'플레이어',h?'primary':'')}${btn('cpu:'+p,'컴퓨터',h?'':'primary')}</div>`).join('')
     +`<p class="gold">${note}</p>`+btn('play',human?'핵심 거점 선택':'관전 시작','wide primary'))
 }
 function rules() {
   const parts = [
-    ['핵심 거점','각 세력은 시작 지역에 3명을 둡니다. 깃발이 있는 거점을 잃으면 즉시 탈락하고 남은 영토가 중립으로 돌아갑니다. 164개 시군을 차지하면 승리합니다.'],
+    ['승리 조건','164개 시군을 차지하거나 다른 세력이 모두 탈락해 혼자 남으면 즉시 승리합니다.'],
+    ['핵심 거점','각 세력은 시작 지역에 3명을 둡니다. 깃발이 있는 거점을 잃으면 즉시 탈락하고 남은 영토가 중립으로 돌아갑니다.'],
     ['01　증원','통치하는 시군 수를 3으로 나눈 몫만큼 받습니다. 최소 3명이며 완전히 통치한 지방마다 보너스가 있습니다. 내 지역에 전부 배치하세요.'],
     ['02　공격','내 지역을 고른 뒤 인접한 적이나 중립 지역을 선택하세요. 1명은 남겨야 합니다. 턴당 최대 3회이며 병력이 없는 중립지 점령도 1회입니다.'],
     ['주사위 전투','공격은 최대 3개, 방어는 최대 2개를 굴립니다. 큰 눈부터 짝지어 비교하고 낮은 쪽이 1명씩 잃습니다. 동점은 방어 승리입니다. 한쪽이 전멸할 때까지 반복하며 공격 생존자는 점령지에 남습니다.'],
@@ -839,7 +847,7 @@ function status() {
     const n=regions[g].filter(i=>game.owner[i]===game.player).length
     return btn('zone:'+g,`<span>${inked(game.control[g],g)}</span><span class="gold">+${bonus(g)}</span><span>${n} / ${regions[g].length}</span>`,'zone '+(group===g?'active':''))
   }).join('')
-  return `<section>${titleRow('세력 현황','<span class="cyan">목표 '+goal+'칸</span>')}${rows}</section>
+  return `<section>${titleRow('세력 현황','<span class="cyan">'+goal+'칸 또는 단독 생존</span>')}${rows}</section>
     <section>${titleRow('지방 보너스')}<div class="row muted"><span>추가 병력</span>내 점령 / 전체</div>${zones}</section>`
 }
 function cityInfo() {
@@ -972,7 +980,8 @@ function selectTile(i,jump=false) {
   render()
 }
 function winner() {
-  show('게임 종료',`<h2 class="cyan">${names[game.player]} 승리</h2><p>${game.round}라운드 · ${game.counts[game.player]}개 시군 통치</p><div class="flex">${btn('close','지도 보기')}${btn('home','타이틀로','primary')}</div>`)
+  const reason = game.lastStanding() ? '다른 모든 세력이 탈락했습니다.' : '영토 목표를 달성했습니다.'
+  show('게임 종료',`<h2 class="cyan">${names[game.player]} 승리</h2><p>${reason}</p><p>${game.round}라운드 · ${game.counts[game.player]}개 시군 통치</p><div class="flex">${btn('close','지도 보기')}${btn('home','타이틀로','primary')}</div>`)
 }
 function battleResult() {
   const r=game.last

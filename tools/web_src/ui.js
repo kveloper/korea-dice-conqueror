@@ -66,10 +66,16 @@ function close() {
 }
 function setup() {
   const human = choices.includes(true)
-  const note = read(SAVE)?'새 게임이 시작되면 기존 자동 저장을 교체합니다.':human?'164개 시군을 차지하거나 마지막까지 살아남으면 승리합니다.':'컴퓨터 세력의 전투를 관전합니다.'
-  show('세력 설정',`<p>각 세력을 직접 조작하거나 컴퓨터에 맡기세요.</p>`+choices.map((h,p)=>
-    `<div class="choice"><span>${dot(p)}${names[p]}</span>${btn('human:'+p,'플레이어',h?'primary':'')}${btn('cpu:'+p,'컴퓨터',h?'':'primary')}</div>`).join('')
-    +`<p class="gold">${note}</p>`+btn('play',human?'핵심 거점 선택':'관전 시작','wide primary'))
+  const ready = Campaign.canStart(choices)
+  let note = human?'164개 시군을 차지하거나 마지막까지 살아남으면 승리합니다.':'컴퓨터 세력의 전투를 관전합니다.'
+  if (read(SAVE)) note = '새 게임이 시작되면 기존 자동 저장을 교체합니다.'
+  if (!ready) note = '두 세력 이상이 참여해야 시작할 수 있습니다.'
+  show('세력 설정',`<p>각 세력의 참여 방식을 선택하세요.</p>`+choices.map((h,p)=>
+    `<div class="choice"><span>${dot(p)}${names[p]}</span>
+      ${btn('human:'+p,'플레이어',h===true?'primary':'')}
+      ${btn('cpu:'+p,'컴퓨터',h===false?'primary':'')}
+      ${btn('off:'+p,'미참여',h===null?'primary':'')}</div>`).join('')
+    +`<p class="gold">${note}</p>`+btn('play',human?'핵심 거점 선택':'관전 시작','wide primary',!ready))
 }
 function rules() {
   const parts = [
@@ -102,6 +108,7 @@ function menu() {
 }
 function status() {
   const rows = game.human.map((h,p)=>{
+    if (h === null) return ''
     const i=game.bases[p], n=game.counts[p]
     const base = i>=0 ? btn('jump:'+i,tiles[i].name,'small') : (game.phase===PICK?h?'선택 대기':'무작위':'탈락')
     return `<div class="team ${game.player===p?'current':''}"><span>${dot(p)}${inked(p,names[p])}</span><span>${base}</span><b>${n}</b>
@@ -308,7 +315,9 @@ document.addEventListener('click',e=>{
   sound()
   switch(key) {
     case 'new': return setup()
-    case 'human': case 'cpu': choices[n]=key==='human'; return setup()
+    case 'human': case 'cpu': case 'off':
+      choices[n]=key==='off'?null:key==='human'
+      return setup()
     case 'play': return play(new Campaign(choices,save))
     case 'resume': return play(Campaign.load(read(SAVE),save))
     case 'home': return home()

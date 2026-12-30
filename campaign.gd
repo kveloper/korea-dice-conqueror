@@ -56,7 +56,12 @@ func _init():
 				poly.append(Vector2(v[0],v[1]))
 			t.rings[k] = poly
 
+# Preserve color indices in saves: true = player, false = CPU, null = out.
+static func can_start(people):
+	return people.size() - people.count(null) >= 2
+
 func start(people):
+	if not can_start(people): return false
 	human = people.duplicate()
 	player = 0
 	round_no = 1
@@ -71,6 +76,7 @@ func start(people):
 	pool = 0
 	attacks = 0
 	next_pick()
+	return true
 
 func choose_base(i):
 	if phase!=PICK or i<0 or i>=tiles.size() or owner[i]!=NEUTRAL:
@@ -95,10 +101,10 @@ func next_pick():
 	for i in tiles.size():
 		if owner[i]==NEUTRAL: free.append(i)
 	for p in 5:
-		if not human[p]:
+		if human[p] == false:
 			var k = randi_range(0,free.size()-1)
 			place_base(p,free.pop_at(k))
-	player=0
+	player=human.find_custom(func(h): return h != null)
 	tally()
 	begin()
 

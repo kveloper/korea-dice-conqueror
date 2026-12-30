@@ -165,7 +165,7 @@ dialog::backdrop {background:#000815c4;backdrop-filter:blur(4px)}
 .body h3:not(:first-child),.status section+section {margin-top:20px}
 .body .wide {min-height:48px}
 .wide+.wide,.choice+.choice {margin-top:9px}
-.choice {display:grid;align-items:center;gap:6px;grid-template-columns:1fr 1.2fr 1.2fr;background:var(--ink);padding:7px 8px 7px 14px;border-radius:8px}
+.choice {display:grid;align-items:center;gap:6px;grid-template-columns:1.1fr 1.15fr 1fr 1fr;background:var(--ink);padding:7px 8px 7px 14px;border-radius:8px}
 .choice button,.flex button {padding:6px}
 input {border:1px solid var(--edge);border-radius:6px;background:var(--ink);width:100%;min-height:42px;padding:6px 12px;user-select:auto;-webkit-user-select:auto;font-size:16px}
 form {display:flex;gap:8px}
@@ -179,5 +179,10 @@ dialog {font-size:15px}
 .body {padding:14px}
 .choice {padding:5px;gap:4px;font-size:14px}
 .choice button {padding:3px}
+.choice i {margin-right:4px}
+}
+@media(max-width:350px) {
+.choice {font-size:13px;gap:2px;padding:3px}
+.choice button {padding:1px}
 }
 @media(prefers-reduced-motion:reduce) {#result .dice b {animation:none}}

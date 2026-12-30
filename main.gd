@@ -207,26 +207,28 @@ func popup(heading,w,h,allow_close=true):
 
 func setup_dialog():
 	var p = popup("세력 설정",590,638)
-	label(p,"각 세력을 직접 조작하거나 컴퓨터에 맡기세요.",34,94,520,40,18,SUB)
+	label(p,"각 세력의 참여 방식을 선택하세요.",34,94,520,40,18,SUB)
 	for i in 5:
 		var y = 148+i*68
 		panel(p,32,y,526,56,INK,EDGE)
 		panel(p,49,y+17,22,22,m.COLORS[i],Color.TRANSPARENT,5)
-		label(p,m.NAMES[i],89,y,162,56,21)
-		btn(p,"플레이어",269,y+7,135,42,set_choice.bind(i,true),choices[i])
-		btn(p,"컴퓨터",413,y+7,136,42,set_choice.bind(i,false),not choices[i])
+		label(p,m.NAMES[i],89,y,105,56,21)
+		btn(p,"플레이어",198,y+7,111,42,set_choice.bind(i,true),choices[i]==true)
+		btn(p,"컴퓨터",318,y+7,111,42,set_choice.bind(i,false),choices[i]==false)
+		btn(p,"미참여",438,y+7,111,42,set_choice.bind(i,null),choices[i]==null)
+	var ready = Game.can_start(choices)
 	var note = "기존 자동 저장을 새 게임으로 교체합니다." if FileAccess.file_exists(Game.SAVE) else "164개 시군을 차지하거나 마지막까지 살아남으면 승리합니다."
-	if not choices.has(true): note = "모든 세력의 전투를 관전합니다."
+	if not choices.has(true): note = "컴퓨터 세력의 전투를 관전합니다."
+	if not ready: note = "두 세력 이상이 참여해야 시작할 수 있습니다."
 	label(p,note,35,497,520,40,16,AMBER)
-	btn(p,"핵심 거점 선택" if choices.has(true) else "관전 시작",32,553,526,54,start_game,true,false,21)
+	btn(p,"핵심 거점 선택" if choices.has(true) else "관전 시작",32,553,526,54,start_game,true,not ready,21)
 
 func set_choice(i,value):
 	choices[i] = value
 	setup_dialog()
 
 func start_game():
-	m.start(choices)
-	play()
+	if m.start(choices): play()
 
 func resume_game():
 	if m.resume_game():
@@ -443,8 +445,9 @@ func sidebar():
 	var p = panel(hud,16,83,256,355)
 	label(p,"세력 현황",17,11,135,37,22)
 	label(p,"164칸 또는 단독 생존",108,12,131,37,14,CYAN,2)
+	var y = 59
 	for i in 5:
-		var y = 59+i*56
+		if m.human[i]==null: continue
 		if m.player==i:
 			panel(p,9,y-3,238,53,BOX,EDGE,5)
 		panel(p,19,y+7,14,14,m.COLORS[i],Color.TRANSPARENT,3)
@@ -461,6 +464,7 @@ func sidebar():
 		label(p,str(m.counts[i]),201,y-4,36,34,18,TEXT,2)
 		rect(p,19,y+34,216,5,INK)
 		rect(p,19,y+34,216.0*m.counts[i]/m.goal,5,m.COLORS[i])
+		y += 56
 	p = panel(hud,16,450,256,434)
 	label(p,"지방 보너스",17,10,180,42,21)
 	label(p,"내 점령 / 전체",116,50,119,25,14,SUB,2)

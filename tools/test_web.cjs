@@ -122,4 +122,31 @@ for(let n=0;n<8;n++) {
   assert(game.counts[game.player]===goal || game.counts.filter(n=>n>0).length===1)
   console.log('AI',n+1,'round',game.round,'actions',steps)
 }
-console.log('PASS')
+// Cover every combination of controllers without changing the seeded games above.
+for (let code=0;code<3**5;code++) {
+  const slots=Array.from({length:5},(_,p)=>[null,false,true][Math.floor(code/3**p)%3])
+  const active=slots.flatMap((h,p)=>h===null?[]:[p])
+  if (active.length<2) {
+    assert.throws(()=>new Campaign(slots,save),RangeError)
+    continue
+  }
+  const match=new Campaign(slots,save)
+  for (const p of active.filter(p=>slots[p])) {
+    assert.equal(match.player,p)
+    assert(match.choose(p))
+  }
+  assert.deepEqual(match.counts,slots.map(h=>h===null?0:1))
+  assert.equal(match.owner.filter(p=>p===NEUTRAL).length,328-active.length)
+  const resumed=Campaign.load(JSON.parse(saved),save)
+  assert.deepEqual(resumed.human,slots)
+  for (const p of active) {
+    assert.equal(resumed.player,p)
+    assert.equal(resumed.round,1)
+    assert(resumed.deploy(resumed.bases[p],resumed.pool))
+    resumed.advance()
+    resumed.advance()
+  }
+  assert.equal(resumed.round,2)
+  assert.equal(resumed.player,active[0])
+}
+console.log('PASS: 243 team configurations')

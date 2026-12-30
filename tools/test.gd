@@ -69,6 +69,17 @@ func _init():
 	assert(m.save_ok and loaded.resume_game())
 	assert(m.owner==loaded.owner and m.army==loaded.army and m.last==loaded.last and m.bases==loaded.bases)
 	assert(loaded.attacks==1 and loaded.phase==Game.ATTACK)
+	assert(not m.start([null,null,null,null,null]))
+	assert(not m.start([null,null,true,null,null]))
+	var slots = [null,false,null,true,null]
+	assert(m.start(slots) and m.player==3 and m.choose_base(0))
+	assert(m.player==1 and m.counts==[0,1,0,1,0] and m.owner.count(Game.NEUTRAL)==326)
+	assert(loaded.resume_game() and loaded.human==slots and loaded.bases==m.bases)
+	for p in [1,3]:
+		assert(loaded.player==p and loaded.deploy(loaded.bases[p],loaded.pool))
+		loaded.advance()
+		loaded.advance()
+	assert(loaded.player==1 and loaded.round_no==2)
 	# Last rival falls on the third attack, leaving just two occupied tiles.
 	m.start([true,true,true,true,true])
 	m.place_base(2,src)
@@ -108,8 +119,8 @@ func _init():
 	assert(not m.has_won() and m.deploy(src,m.pool))
 	assert(m.fight(src,target,1))
 	assert(m.phase==Game.WON and m.counts[0]==m.goal and not m.last_standing())
-	for match_id in 3:
-		m.start(ai)
+	for match_id in 4:
+		m.start(ai if match_id<3 else [null,false,null,null,false])
 		var steps = 0
 		while m.phase!=Game.WON and m.round_no<=300:
 			var pair = m.plan()

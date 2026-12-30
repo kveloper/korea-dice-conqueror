@@ -12,7 +12,10 @@ const rand = n => Math.floor(Math.random()*n)
 const roll = n => Array.from({length:n}, () => 1+rand(6)).sort((a,b) => b-a)
 
 class Campaign {
+  // Keep the five color slots in saves: true = player, false = CPU, null = out.
+  static canStart(human) { return human.filter(h => h !== null).length >= 2 }
   constructor(human, save) {
+    if (!Campaign.canStart(human)) throw new RangeError('두 세력 이상이 참여해야 합니다.')
     this.save = save
     this.human = human.slice()
     this.owner = ids.map(() => NEUTRAL)
@@ -50,8 +53,8 @@ class Campaign {
     this.player = this.human.findIndex((h,p) => h && this.bases[p] < 0)
     if (this.player >= 0) return this.tally()
     const free = ids.filter(i => this.owner[i] === NEUTRAL)
-    this.human.forEach((h,p) => { if (!h) this.place(p, free.splice(rand(free.length),1)[0]) })
-    this.player = 0
+    this.human.forEach((h,p) => { if (h === false) this.place(p, free.splice(rand(free.length),1)[0]) })
+    this.player = this.human.findIndex(h => h !== null)
     this.tally()
     this.begin()
   }

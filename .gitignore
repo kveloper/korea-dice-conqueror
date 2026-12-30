@@ -1,0 +1,40 @@
+# Godot caches and local export credentials
+.godot/
+/android/
+export_credentials.cfg
+override.cfg
+
+# Generated releases (keep the Godot scan exclusion)
+/build/*
+!/build/.gdignore
+/dist/
+/web/
+/index.html
+/.nojekyll
+/video-guide/
+*.exe
+*.pck
+
+# Keep the source WAV used by tools/slice_sfx.py
+/.sound/*
+!/.sound/*.wav
+
+# Local development
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+node_modules/
+.env
+.env.*
+!.env.example
+.vscode/
+.idea/
+*.log
+*.tmp
+*.swp
+*~
+.DS_Store
+Thumbs.db
+Desktop.ini
